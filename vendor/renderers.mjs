@@ -1,124 +1,9 @@
-// github-profile-summary-cards/src/templates/card.ts
-import * as d3 from "d3";
-import { JSDOM } from "jsdom";
-var TITLE_LINE_HEIGHT = 24;
-var Card = class {
-  constructor(title = "Title", width2 = 1280, height2 = 1024, theme, xPadding = 30, yPadding = 40) {
-    this.title = title;
-    this.width = width2;
-    this.height = height2;
-    this.xPadding = xPadding;
-    this.yPadding = yPadding;
-    const fakeDom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
-    this.body = d3.select(fakeDom.window.document).select("body");
-    const svgRoot = this.body.append("div").attr("class", "container").append("svg").attr("xmlns", "http://www.w3.org/2000/svg").attr("width", width2).attr("height", height2).attr("viewBox", `0 0 ${this.width} ${this.height}`);
-    svgRoot.append("style").html(
-      `* {
-          font-family: 'Segoe UI', Ubuntu, "Helvetica Neue", Sans-Serif
-        }`
-    );
-    const root = svgRoot.append("g").attr("class", "gpsc-root");
-    const strokeWidth = 1;
-    root.append("rect").attr("x", 1).attr("y", 1).attr("rx", 5).attr("ry", 5).attr("height", `${(height2 - 2 * strokeWidth) / height2 * 100}%`).attr("width", `${(width2 - 2 * strokeWidth) / width2 * 100}%`).attr("stroke", `${theme.stroke}`).attr("stroke-width", strokeWidth).attr("fill", `${theme.background}`).attr("stroke-opacity", `${theme.strokeOpacity}`);
-    const titleLines = this.title === "" ? [] : this.title.split("\n");
-    titleLines.forEach((line, i) => {
-      root.append("text").attr("x", this.xPadding).attr("y", this.yPadding + i * TITLE_LINE_HEIGHT).attr("class", "gpsc-item").style("--gpsc-i", String(i)).style("font-size", `22px`).style("fill", `${theme.title}`).text(line);
-    });
-    const bodyOffset = titleLines.length <= 1 ? 40 : 40 + (titleLines.length - 1) * TITLE_LINE_HEIGHT;
-    this.svg = root.append("g").attr("transform", `translate(0,${bodyOffset})`);
-  }
-  getSVG() {
-    return this.svg;
-  }
-  toString() {
-    return this.body.select(".container").html();
-  }
-};
-
-// github-profile-summary-cards/src/templates/productive-time-card.ts
-import * as d32 from "d3";
-import * as d3Axis from "d3-axis";
-function createProductiveCard(chartData, theme, utcOffset, timeZone) {
-  const title = timeZone ? `Commits (${timeZone})` : "Commits (UTC " + (utcOffset >= 0 ? "+" : "") + utcOffset.toFixed(2) + ")";
-  const card = new Card(title, 340, 200, theme);
-  const svg = card.getSVG();
-  const chartWidth = card.width - 60;
-  const chartHeight = 100;
-  const bottomScaleBand = d32.scaleBand().range([0, chartWidth]).padding(0.1);
-  const bottomAxis = d3Axis.axisBottom(bottomScaleBand);
-  if (chartData.length != 24) {
-    throw Error("productive time array size should be 24");
-  }
-  bottomScaleBand.domain(
-    chartData.map(function(_, index, __) {
-      return index;
-    })
-  );
-  const yMax = Math.max(
-    ...chartData.map(function(d) {
-      return d;
-    })
-  );
-  const y = d32.scaleLinear().range([chartHeight, 0]);
-  y.domain([0, yMax]);
-  y.nice();
-  const chartPanel = svg.append("g").attr("color", theme.chart).attr("transform", `translate(${(card.width - chartWidth) / 2 + 5},${card.yPadding / 2})`);
-  const xAxis = bottomAxis.tickValues([0, 6, 12, 18, 23]);
-  const g = chartPanel.append("g").attr("color", theme.text).attr("transform", `translate(0,${chartHeight})`);
-  g.call(xAxis);
-  g.select(".domain").attr(
-    "d",
-    `M${0 - bottomScaleBand(1) + bottomScaleBand(0) + bottomScaleBand.bandwidth()},0.5H${chartWidth}.5`
-  );
-  chartPanel.append("g").attr("color", theme.text).attr(
-    "transform",
-    `translate(${0 - bottomScaleBand(1) + bottomScaleBand(0) + bottomScaleBand.bandwidth()},0)`
-  ).call(d32.axisLeft(y).ticks(5));
-  chartPanel.selectAll(".bar").data(chartData).enter().append("rect").attr("class", "bar").style("--gpsc-i", (_, index) => String(index)).attr("fill", theme.chart).attr("x", function(_, index) {
-    return bottomScaleBand(index);
-  }).attr("y", function(d) {
-    return y(Number(d));
-  }).attr("width", bottomScaleBand.bandwidth()).attr("height", function(d) {
-    return chartHeight - y(Number(d));
-  });
-  chartPanel.append("g").append("text").text("per day hour").attr("y", 130).attr("x", 220).style("fill", theme.text).style("font-size", `10px`);
-  return card.toString();
-}
-
-// github-profile-summary-cards/src/templates/donut-chart-card.ts
-import * as d33 from "d3";
-function createDonutChartCard(title, data, theme) {
-  const pie3 = d33.pie().value(function(d) {
-    return d.value;
-  });
-  const pieData = pie3(data);
-  const card = new Card(title, 340, 200, theme);
-  const margin = 10;
-  const radius = (Math.min(card.width, card.height) - 2 * margin - card.yPadding) / 2;
-  const arc3 = d33.arc().outerRadius(radius - 10).innerRadius(radius / 2);
-  const svg = card.getSVG();
-  const panel = svg.append("g").attr("transform", `translate(${card.xPadding + margin},${0})`);
-  const labelHeight = 14;
-  panel.selectAll(null).data(pieData).enter().append("rect").attr("y", (d) => labelHeight * d.index * 1.8 + card.height / 2 - radius - 12).attr("width", labelHeight).attr("height", labelHeight).attr("class", "gpsc-item").style("--gpsc-i", (d) => String(d.index)).attr("fill", (pieData2) => pieData2.data.color).attr("stroke", `${theme.background}`).style("stroke-width", "1px");
-  panel.selectAll(null).data(pieData).enter().append("text").text((d) => {
-    return d.data.name;
-  }).attr("x", labelHeight * 1.2).attr("y", (d) => labelHeight * d.index * 1.8 + card.height / 2 - radius).attr("class", "gpsc-item").style("--gpsc-i", (d) => String(d.index)).style("fill", theme.text).style("font-size", `${labelHeight}px`);
-  const g = svg.append("g").attr(
-    "transform",
-    `translate( ${card.width - radius - margin - card.xPadding}, ${(card.height - card.yPadding) / 2} )`
-  ).selectAll(".arc").data(pieData).enter().append("g").attr("class", "arc").style("--gpsc-i", (d) => String(d.index));
-  g.append("path").attr("d", arc3).style("fill", function(pieData2) {
-    return pieData2.data.color;
-  }).attr("stroke", `${theme.background}`).style("stroke-width", "2px");
-  return card.toString();
-}
-
 // github-profile-3d-contrib/src/create-svg.ts
-import * as d37 from "d3";
-import { JSDOM as JSDOM2 } from "jsdom";
+import * as d34 from "d3";
+import { JSDOM } from "jsdom";
 
 // github-profile-3d-contrib/src/create-3d-contrib.ts
-import * as d34 from "d3";
+import * as d3 from "d3";
 
 // github-profile-3d-contrib/src/utils.ts
 var toIsoDate = (date) => date.toISOString().substring(0, 10);
@@ -199,7 +84,7 @@ var addPatternForBitmap = (defs, panelPattern, contributionLevel, panel) => {
   const height2 = Math.max(1, panelPattern.bitmap.length);
   const pattern = defs.append("pattern").attr("id", `pattern_${contributionLevel}_${panel}`).attr("x", 0).attr("y", 0).attr("width", width2).attr("height", height2).attr("patternUnits", "userSpaceOnUse");
   pattern.append("rect").attr("x", 0).attr("y", 0).attr("width", width2).attr("height", height2).attr("class", `cont-${panel}-bg-${contributionLevel}`);
-  const path2 = d34.path();
+  const path2 = d3.path();
   for (const [y, bitmapValue] of panelPattern.bitmap.entries()) {
     const bitmap = typeof bitmapValue === "string" ? parseInt(bitmapValue, 16) : bitmapValue;
     for (let x = 0; x < width2; x++) {
@@ -339,7 +224,7 @@ var create3DContrib = (svg, userInfo, x, y, width2, height2, settings, isForcedA
 };
 
 // github-profile-3d-contrib/src/create-pie-language.ts
-import * as d35 from "d3";
+import * as d32 from "d3";
 var OTHER_NAME = "other";
 var OTHER_COLOR = "#444444";
 var createPieLanguage = (svg, userInfo, x, y, width2, height2, settings, isForcedAnimation) => {
@@ -364,8 +249,8 @@ var createPieLanguage = (svg, userInfo, x, y, width2, height2, settings, isForce
   const row = 8;
   const offset = (row - languages.length) / 2 + 0.5;
   const fontSize = height2 / row / 1.5;
-  const pie3 = d35.pie().value((d) => d.contributions).sortValues(null);
-  const pieData = pie3(languages);
+  const pie2 = d32.pie().value((d) => d.contributions).sortValues(null);
+  const pieData = pie2(languages);
   const group = svg.append("g").attr("transform", `translate(${x}, ${y})`);
   const groupLabel = group.append("g").attr("transform", `translate(${radius * 2.1}, ${0})`);
   const markers = groupLabel.selectAll(null).data(pieData).enter().append("rect").attr("x", 0).attr("y", (d) => (d.index + offset) * (height2 / row) - fontSize / 2).attr("width", fontSize).attr("height", fontSize).attr("fill", (d) => d.data.color).attr("class", "stroke-bg").attr("stroke-width", "1px");
@@ -376,8 +261,8 @@ var createPieLanguage = (svg, userInfo, x, y, width2, height2, settings, isForce
   if (isAnimate) {
     labels.append("animate").attr("attributeName", "fill-opacity").attr("values", (d, i) => animateOpacity(i)).attr("dur", "3s").attr("repeatCount", "1");
   }
-  const arc3 = d35.arc().outerRadius(radius - margin).innerRadius(radius / 2);
-  const paths = group.append("g").attr("transform", `translate(${radius}, ${radius})`).selectAll(null).data(pieData).enter().append("path").attr("d", arc3).style("fill", (d) => d.data.color).attr("class", "stroke-bg").attr("stroke-width", "2px");
+  const arc2 = d32.arc().outerRadius(radius - margin).innerRadius(radius / 2);
+  const paths = group.append("g").attr("transform", `translate(${radius}, ${radius})`).selectAll(null).data(pieData).enter().append("path").attr("d", arc2).style("fill", (d) => d.data.color).attr("class", "stroke-bg").attr("stroke-width", "2px");
   paths.append("title").text((d) => `${d.data.language} ${d.data.contributions}`);
   if (isAnimate) {
     paths.append("animate").attr("attributeName", "fill-opacity").attr("values", (d, i) => animateOpacity(i)).attr("dur", "3s").attr("repeatCount", "1");
@@ -455,7 +340,7 @@ var createRadarContrib = (svg, userInfo, x, y, width2, height2, settings, isForc
 };
 
 // github-profile-3d-contrib/src/create-css-colors.ts
-import * as d36 from "d3";
+import * as d33 from "d3";
 var DARKER_RIGHT = 1;
 var DARKER_LEFT = 0.5;
 var DARKER_TOP = 0;
@@ -486,9 +371,9 @@ var createColors = (settings) => {
   }
   if (settings.type == "normal") {
     settings.contribColors.forEach((color, i) => {
-      const topColor = d36.rgb(color).darker(DARKER_TOP).toString();
-      const leftColor = d36.rgb(color).darker(DARKER_LEFT).toString();
-      const rightColor = d36.rgb(color).darker(DARKER_RIGHT).toString();
+      const topColor = d33.rgb(color).darker(DARKER_TOP).toString();
+      const leftColor = d33.rgb(color).darker(DARKER_LEFT).toString();
+      const rightColor = d33.rgb(color).darker(DARKER_RIGHT).toString();
       cssColors.push(
         `.cont-top-${i} { fill: ${topColor}; }`,
         `.cont-left-${i} { fill: ${leftColor}; }`,
@@ -498,19 +383,19 @@ var createColors = (settings) => {
   }
   if (settings.type == "season") {
     let n = 0;
-    const interpolator1 = d36.interpolate(
+    const interpolator1 = d33.interpolate(
       settings.contribColors1,
       settings.contribColors2
     );
-    const interpolator2 = d36.interpolate(
+    const interpolator2 = d33.interpolate(
       settings.contribColors2,
       settings.contribColors3
     );
-    const interpolator3 = d36.interpolate(
+    const interpolator3 = d33.interpolate(
       settings.contribColors3,
       settings.contribColors4
     );
-    const interpolator4 = d36.interpolate(
+    const interpolator4 = d33.interpolate(
       settings.contribColors4,
       settings.contribColors1
     );
@@ -524,9 +409,9 @@ var createColors = (settings) => {
           interpolator(1)
         ].forEach((colors) => {
           colors.forEach((color, i) => {
-            const topColor = d36.rgb(color).darker(DARKER_TOP).toString();
-            const leftColor = d36.rgb(color).darker(DARKER_LEFT).toString();
-            const rightColor = d36.rgb(color).darker(DARKER_RIGHT).toString();
+            const topColor = d33.rgb(color).darker(DARKER_TOP).toString();
+            const leftColor = d33.rgb(color).darker(DARKER_LEFT).toString();
+            const rightColor = d33.rgb(color).darker(DARKER_RIGHT).toString();
             cssColors.push(
               `.cont-top-p${n}-${i} { fill: ${topColor}; }`,
               `.cont-left-p${n}-${i} { fill: ${leftColor}; }`,
@@ -542,10 +427,10 @@ var createColors = (settings) => {
     settings.contribPatterns.forEach((pattern, i) => {
       const topBack = pattern.top.backgroundColor;
       const topFore = pattern.top.foregroundColor;
-      const rightBack = pattern.right.backgroundColor ? pattern.right.backgroundColor : d36.rgb(topBack).darker(DARKER_RIGHT).toString();
-      const rightFore = pattern.right.foregroundColor ? pattern.right.foregroundColor : d36.rgb(topFore).darker(DARKER_RIGHT).toString();
-      const leftBack = pattern.left.backgroundColor ? pattern.left.backgroundColor : d36.rgb(topBack).darker(DARKER_LEFT).toString();
-      const leftFore = pattern.left.foregroundColor ? pattern.left.foregroundColor : d36.rgb(topFore).darker(DARKER_LEFT).toString();
+      const rightBack = pattern.right.backgroundColor ? pattern.right.backgroundColor : d33.rgb(topBack).darker(DARKER_RIGHT).toString();
+      const rightFore = pattern.right.foregroundColor ? pattern.right.foregroundColor : d33.rgb(topFore).darker(DARKER_RIGHT).toString();
+      const leftBack = pattern.left.backgroundColor ? pattern.left.backgroundColor : d33.rgb(topBack).darker(DARKER_LEFT).toString();
+      const leftFore = pattern.left.foregroundColor ? pattern.left.foregroundColor : d33.rgb(topFore).darker(DARKER_LEFT).toString();
       cssColors.push(
         `.cont-top-bg-${i} { fill: ${topBack}; }`,
         `.cont-top-fg-${i} { fill: ${topFore}; }`,
@@ -572,7 +457,7 @@ var createColors = (settings) => {
         );
         const stops = hues.map((hue, i) => {
           const pct = (i / (hues.length - 1) * 100).toFixed(2);
-          const fill = d36.rgb(
+          const fill = d33.rgb(
             `hsl(${hue},${settings.saturation},${lightness})`
           ).darker(darker).toString();
           return `${pct}%{fill:${fill}}`;
@@ -614,10 +499,10 @@ var createSvg = (userInfo, settings, isForcedAnimation) => {
     svgWidth = radarWidth;
     svgHeight = radarHeight;
   }
-  const fakeDom = new JSDOM2(
+  const fakeDom = new JSDOM(
     '<!DOCTYPE html><html><body><div class="container"></div></body></html>'
   );
-  const container = d37.select(fakeDom.window.document).select(".container");
+  const container = d34.select(fakeDom.window.document).select(".container");
   const svg = container.append("svg").attr("xmlns", "http://www.w3.org/2000/svg").attr("width", svgWidth).attr("height", svgHeight).attr("viewBox", `0 0 ${svgWidth} ${svgHeight}`);
   svg.append("style").html(
     [
@@ -716,7 +601,5 @@ var createSvg = (userInfo, settings, isForcedAnimation) => {
   return container.html();
 };
 export {
-  createDonutChartCard,
-  createProductiveCard,
   createSvg
 };

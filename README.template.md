@@ -1,18 +1,12 @@
-# aoi <a href="https://4o1sobblue.dev/"><sup><sub>4o1sobblue.dev ↗</sub></sup></a>
+<h1 align="center">aoi <a href="https://4o1sobblue.dev/"><sup><sub>4o1sobblue.dev ↗</sub></sup></a></h1>
 
-Hi, I'm aoi, a software engineer.  
-ソフトウェアエンジニアのaoiです。
+<p align="center">Hi, I'm aoi, a software engineer.<br>
+ソフトウェアエンジニアのaoiです。</p>
 
-{skills}
+<p align="center">{skills}</p>
 
 
 {city}
-
-## Overview
-
-**{received}** stars received　·　**{prs}** pull requests　·　**{issues}** issues opened
-
-{activity}
 
 ## OSS Projects
 

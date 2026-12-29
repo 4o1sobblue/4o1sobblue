@@ -1,29 +1,17 @@
-# aoi <a href="https://4o1sobblue.dev/"><sup><sub>4o1sobblue.dev ↗</sub></sup></a>
+<h1 align="center">aoi <a href="https://4o1sobblue.dev/"><sup><sub>4o1sobblue.dev ↗</sub></sup></a></h1>
 
-Hi, I'm aoi, a software engineer.  
-ソフトウェアエンジニアのaoiです。
+<p align="center">Hi, I'm aoi, a software engineer.<br>
+ソフトウェアエンジニアのaoiです。</p>
 
-<picture>
+<p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/skills-dark.svg">
   <img src="./assets/skills-light.svg" alt="Java, Spring Boot, TypeScript, React, Astro, MySQL, Docker, AWS, Cloudflare">
-</picture>
+</picture></p>
 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/city-dark.svg">
   <img src="./assets/city-light.svg" alt="195 contributions over 18 active days">
-</picture>
-
-## Overview
-
-**3** stars received　·　**11** pull requests　·　**9** issues opened
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/languages-dark.svg">
-  <img src="./assets/languages-light.svg" alt="Languages by bytes">
-</picture> <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/hours-dark.svg">
-  <img src="./assets/hours-light.svg" alt="Commits by hour in JST">
 </picture>
 
 ## OSS Projects
