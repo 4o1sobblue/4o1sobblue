@@ -11,7 +11,7 @@ Hi, I'm aoi, a software engineer.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/city-dark.svg">
-  <img src="./assets/city-light.svg" alt="194 contributions over 18 active days">
+  <img src="./assets/city-light.svg" alt="195 contributions over 18 active days">
 </picture>
 
 ## Overview
