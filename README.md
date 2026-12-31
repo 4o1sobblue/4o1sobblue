@@ -11,7 +11,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/city-dark.svg">
-  <img src="./assets/city-light.svg" alt="409 contributions over 54 active days">
+  <img src="./assets/city-light.svg" alt="427 contributions over 55 active days">
 </picture>
 
 ## OSS Projects
